@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>펌프 동력 선정 프로그램</title>
+
+<!-- Pretendard: 한글/영문/숫자 모두 균일한 고딕체 -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+
+<style>
+  :root {
+    --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+                 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+    --font-num: 'Pretendard Variable', Pretendard, 'SF Pro Display', system-ui, sans-serif;
+    --color-primary: #1d4ed8;
+    --color-primary-dark: #1e3a8a;
+    --color-bg: #f1f5f9;
+    --color-card: #ffffff;
+    --color-text: #0f172a;
+    --color-text-muted: #475569;
+    --color-text-light: #64748b;
+    --color-border: #e2e8f0;
+    --color-border-focus: #3b82f6;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.18);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum' on, 'lnum' on;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+  }
+
+  body {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #2563eb 100%);
+    min-height: 100vh;
+    padding: 32px 16px;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--color-card);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+    color: #fff;
+    padding: 36px 40px;
+    text-align: center;
+  }
+  header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+  }
+  header p {
+    font-size: 14.5px;
+    font-weight: 400;
+    opacity: 0.92;
+    letter-spacing: -0.01em;
+  }
+
+  .section {
+    padding: 32px 40px;
+  }
+  .section + .section { border-top: 1px solid var(--color-border); }
+
+  h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-primary);
+    margin-bottom: 20px;
+    padding-left: 12px;
+    border-left: 4px solid var(--color-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .field {
+    display: grid;
+    grid-template-columns: 170px 1fr 110px;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .field label {
+    font-weight: 600;
+    font-size: 14.5px;
+    color: var(--color-text-muted);
+    letter-spacing: -0.01em;
+  }
+  .field input,
+  .field select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--color-border);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: var(--font-num);
+    font-weight: 500;
+    color: var(--color-text);
+    background: #fff;
+    transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+  }
+  .field input::placeholder { color: #94a3b8; font-weight: 400; }
+  .field input:hover,
+  .field select:hover { border-color: #cbd5e1; }
+  .field input:focus,
+  .field select:focus {
+    outline: none;
+    border-color: var(--color-border-focus);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+    background: #fff;
+  }
+  .field input:disabled,
+  .field select:disabled {
+    background: #f8fafc;
+    color: var(--color-text-light);
+    cursor: not-allowed;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    margin-top: 12px;
+    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35);
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(29, 78, 216, 0.4);
+    filter: brightness(1.05);
+  }
+  .btn:active { transform: translateY(0); filter: brightness(0.98); }
+
+  .results {
+    background: #f8fafc;
+    padding: 32px 40px;
+    border-top: 1px solid var(--color-border);
+    display: none;
+  }
+  .results.active { display: block; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .result-card {
+    background: #fff;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
+  }
+  .result-card .label {
+    font-size: 12px;
+    color: var(--color-text-light);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .result-card .value {
+    font-family: var(--font-num);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--color-primary);
+    letter-spacing: -0.02em;
+  }
+  .result-card .unit {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-light);
+    margin-left: 4px;
+  }
+
+  .result-highlight {
+    border-radius: 14px;
+    padding: 22px;
+    margin-top: 12px;
+    text-align: center;
+  }
+  .result-highlight.calc {
+    background: linear-gradient(135deg, #fff7ed, #ffedd5);
+    border: 1.5px solid #fb923c;
+  }
+  .result-highlight.calc .label { color: #9a3412; }
+  .result-highlight.calc .value { color: #c2410c; }
+
+  .result-highlight.standard {
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    border: 1.5px solid #10b981;
+  }
+  .result-highlight.standard .label { color: #065f46; }
+  .result-highlight.standard .value { color: #047857; }
+
+  .result-highlight .label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 8px;
+  }
+  .result-highlight .value {
+    font-family: var(--font-num);
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .result-highlight .value .unit {
+    font-size: 18px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+
+  .formula-box {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    padding: 16px 20px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    color: var(--color-text-muted);
+    margin-top: 16px;
+    line-height: 1.85;
+  }
+  .formula-box strong {
+    display: block;
+    color: var(--color-text);
+    font-weight: 700;
+    margin-bottom: 6px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .formula-box .formula-line {
+    font-family: var(--font-num);
+    font-weight: 500;
+  }
+
+  .error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 500;
+    display: none;
+  }
+  .error.active { display: block; }
+
+  footer {
+    padding: 18px 40px;
+    background: #f8fafc;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--color-text-light);
+    border-top: 1px solid var(--color-border);
+    letter-spacing: -0.005em;
+  }
+
+  @media (max-width: 600px) {
+    body { padding: 16px 8px; }
+    header { padding: 28px 24px; }
+    header h1 { font-size: 22px; }
+    .section, .results, footer { padding-left: 24px; padding-right: 24px; }
+    .field {
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .result-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>펌프 동력 선정 프로그램</h1>
+      <p>냉각수 유량과 양정을 입력하면 적정 동력이 산출됩니다</p>
+    </header>
+
+    <div class="section">
+      <h2>입력 조건</h2>
+
+      <div class="field">
+        <label>유량 (Q)</label>
+        <input type="number" id="flow" placeholder="예: 100" step="any" min="0">
+        <select id="flowUnit">
+          <option value="m3h">m³/h</option>
+          <option value="m3min">m³/min</option>
+          <option value="lmin">L/min</option>
+          <option value="ls">L/s</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>전양정 (H)</label>
+        <input type="number" id="head" placeholder="예: 30" step="any" min="0">
+        <select disabled><option>m</option></select>
+      </div>
+
+      <div class="field">
+        <label>펌프 효율 (η)</label>
+        <input type="number" id="efficiency" value="80" step="any" min="1" max="100">
+        <select disabled><option>%</option></select>
+      </div>
+
+      <div class="field">
+        <label>전달계수 (K)</label>
+        <input type="number" id="safety" value="1.15" step="0.05" min="1">
+        <select disabled><option>배</option></select>
+      </div>
+
+      <div class="field">
+        <label>유체 비중</label>
+        <input type="number" id="density" value="1.0" step="0.01" min="0">
+        <select disabled><option>SG</option></select>
+      </div>
+
+      <button class="btn" onclick="calculate()">동력 계산하기</button>
+      <div class="error" id="error"></div>
+    </div>
+
+    <div class="results" id="results">
+      <h2>계산 결과</h2>
+
+      <div class="result-grid">
+        <div class="result-card">
+          <div class="label">수동력 (Lw)</div>
+          <div class="value"><span id="waterPower">-</span><span class="unit">kW</span></div>
+        </div>
+        <div class="result-card">
+          <div class="label">축동력 (Ls)</div>
+          <div class="value"><span id="shaftPower">-</span><span class="unit">kW</span></div>
+        </div>
+      </div>
+
+      <div class="result-highlight calc">
+        <div class="label">소요 전동기 동력 (계산값)</div>
+        <div class="value"><span id="motorPower">-</span><span class="unit">kW</span></div>
+      </div>
+
+      <div class="result-highlight standard">
+        <div class="label">권장 표준 전동기 용량 (KS C 4202)</div>
+        <div class="value"><span id="standardMotor">-</span><span class="unit">kW</span></div>
+      </div>
+
+      <div class="formula-box">
+        <strong>계산식</strong>
+        <div class="formula-line">① 수동력 &nbsp;Lw = (γ × Q × H) ÷ 102 &nbsp; [kW]</div>
+        <div class="formula-line">② 축동력 &nbsp;Ls = Lw ÷ η</div>
+        <div class="formula-line">③ 전동기 동력 = Ls × K (전달계수)</div>
+        <div style="margin-top:8px; font-size:12.5px; color:var(--color-text-light);">
+          γ : 비중량(kgf/L) &nbsp;·&nbsp; Q : 유량(m³/s 환산) &nbsp;·&nbsp; H : 전양정(m) &nbsp;·&nbsp; η : 효율 &nbsp;·&nbsp; K : 여유율
+        </div>
+      </div>
+    </div>
+
+    <footer>냉각수 펌프 동력 산정 도구 · KS C 4202 표준 전동기 적용</footer>
+  </div>
+
+<script>
+const STANDARD_MOTORS = [0.2, 0.4, 0.75, 1.5, 2.2, 3.7, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 220, 250, 280, 315, 355, 400];
+
+function toM3PerSec(value, unit) {
+  switch(unit) {
+    case 'm3h':   return value / 3600;
+    case 'm3min': return value / 60;
+    case 'lmin':  return value / 60000;
+    case 'ls':    return value / 1000;
+  }
+  return value;
+}
+
+function showError(msg) {
+  const e = document.getElementById('error');
+  e.textContent = msg;
+  e.classList.add('active');
+  document.getElementById('results').classList.remove('active');
+}
+
+function clearError() {
+  document.getElementById('error').classList.remove('active');
+}
+
+function calculate() {
+  clearError();
+
+  const flow = parseFloat(document.getElementById('flow').value);
+  const flowUnit = document.getElementById('flowUnit').value;
+  const head = parseFloat(document.getElementById('head').value);
+  const efficiency = parseFloat(document.getElementById('efficiency').value) / 100;
+  const safety = parseFloat(document.getElementById('safety').value);
+  const sg = parseFloat(document.getElementById('density').value);
+
+  if (isNaN(flow) || flow <= 0) { showError('유량(Q)을 올바르게 입력해 주세요.'); return; }
+  if (isNaN(head) || head <= 0) { showError('전양정(H)을 올바르게 입력해 주세요.'); return; }
+  if (isNaN(efficiency) || efficiency <= 0 || efficiency > 1) { showError('펌프 효율은 1~100% 범위로 입력해 주세요.'); return; }
+  if (isNaN(safety) || safety < 1) { showError('전달계수는 1.0 이상이어야 합니다.'); return; }
+  if (isNaN(sg) || sg <= 0) { showError('유체 비중을 올바르게 입력해 주세요.'); return; }
+
+  // Q [m³/s]
+  const Q = toM3PerSec(flow, flowUnit);
+  // 정확한 식: Lw [kW] = ρ × g × Q × H / 1000 = SG × 9.81 × Q × H
+  const waterPower = sg * 9.81 * Q * head;        // kW
+  const shaftPower = waterPower / efficiency;     // kW
+  const motorPower = shaftPower * safety;         // kW
+
+  // 표준 전동기 선정
+  let standardMotor = STANDARD_MOTORS[STANDARD_MOTORS.length - 1];
+  for (const m of STANDARD_MOTORS) {
+    if (m >= motorPower) { standardMotor = m; break; }
+  }
+
+  document.getElementById('waterPower').textContent = waterPower.toFixed(3);
+  document.getElementById('shaftPower').textContent = shaftPower.toFixed(3);
+  document.getElementById('motorPower').textContent = motorPower.toFixed(3);
+  document.getElementById('standardMotor').textContent = standardMotor;
+
+  document.getElementById('results').classList.add('active');
+}
+
+// 디폴트값이 채워진 입력란 클릭 시 자동 전체 선택 → 바로 새 값 기입 가능
+document.querySelectorAll('input[type="number"]').forEach(inp => {
+  inp.addEventListener('focus', e => e.target.select());
+  inp.addEventListener('click', e => e.target.select());
+  inp.addEventListener('keypress', e => { if (e.key === 'Enter') calculate(); });
+});
+</script>
+</body>
+</html>
